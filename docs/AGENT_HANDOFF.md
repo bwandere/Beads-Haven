@@ -21,7 +21,7 @@ Repo branch: `feat/beads-and-art`. Current goal: complete verification/fixes for
 - [x] API/frontend: remove simulated demo order fallback; handle 401 for customers.
 - [x] Reviews: reviews API and admin moderation endpoints.
 - [x] Reviews UI: reviews page, nav/footer/route changes, `/about` redirect, admin Reviews panel.
-- [ ] Docs: update README.md and docs/AGENT_HANDOFF.md; final verification log.
+- [x] Docs: update README.md and docs/AGENT_HANDOFF.md; final verification log.
 
 ### Part A — Database + admin CRUD
 
@@ -50,7 +50,10 @@ Repo branch: `feat/beads-and-art`. Current goal: complete verification/fixes for
 
 ## Verification log
 
-- `go build ./... && go vet ./...`: clean.
+- `go build ./... && go vet ./...`: clean (run before each Go commit with `GOPATH=/home/bwandere/go GOMODCACHE=/home/bwandere/go/pkg/mod GOCACHE=/tmp/go-build GOSUMDB=off GOPROXY=off GOTOOLCHAIN=local .../go1.26.0.../bin/go` due env toolchain restrictions).
+- `git status --short`: clean after commits (only ignored/scratch not tracked).
+- Code-level verification completed: auth/order/review routes wired, customer auth gating in cart/product/checkout, demo order fallback removed, `/about` redirect to `/reviews.html`, admin reviews moderation panel added.
+- Runtime DB/browser verification not fully executable in this sandbox: PostgreSQL/docker/psql unavailable and no browser runtime; API behavior should be smoke-tested in a DB-enabled environment.
 - Fresh DB `beads_haven_verify`: migrations 001–003 applied in order; `schema_migrations` records all three; `/api/products` returns 22 seeded products with images/sizes.
 - curl lifecycle: login 200; no token 401; create 201; duplicate id 409; upload 2 images 201; reorder 200; update 200 (price/rating/reviews/description/sizes changed, existing stock preserved); delete image 200; delete product 200; GET/update/delete missing product 404.
 - Error paths: demo token 401 JSON; invalid category/price 400 JSON; fake PNG rejected 400 by content sniffing; placeholder row removed when first real image uploaded; DB-down server returns 503 JSON for public and admin APIs with loud startup warning; missing `JWT_SECRET` outside `DEV=true` exits 1.

@@ -22,8 +22,10 @@ An e-commerce website for authentic handmade African beadwork and art, crafted b
   - **Art & Home Decor:** Beaded Wall Portraits, Beaded Wall Art, Decorative Beadwork
 - **Collection-Aware Options:** Contextual option selectors (e.g. wrist size for bracelets, necklace lengths, ring sizes, waist measurements, dimensions for art, and hidden pickers for "One size" pieces).
 - **Navigation:** Accessible desktop dropdown mega-menu and collapsible mobile drawer accordion.
-- **Cart & Wishlist:** Persisted in browser localStorage; supports M-Pesa phone number validation and Pay on Delivery.
-- **Admin Dashboard:** JWT-authenticated product CRUD with an image manager (multiple uploads, set primary, remove), real server errors, and no mock-data fallback.
+- **Customer Accounts:** Registration/login, account page, order history, and auth-gated cart/checkout flow.
+- **Cart & Wishlist:** Persisted in browser localStorage; logged-out Add to cart / Buy now redirects to registration and replays pending action after auth.
+- **Reviews:** Public reviews page, product review submission endpoint, and admin moderation panel.
+- **Admin Dashboard:** JWT-authenticated product CRUD with an image manager (multiple uploads, set primary, remove), reviews moderation, real server errors, and no mock-data fallback.
 - **Image Optimization:** 800×800 WebP square canvases, 400×400 thumbnails, and on-brand vector placeholder tiles.
 
 ---
@@ -114,6 +116,29 @@ Open <http://localhost:8080>. The server logs a loud startup warning when Postgr
 Migrations are embedded in the binary and applied automatically on startup. The runner creates `schema_migrations`, applies pending `migrations/*.sql` files in filename order, and records each version in the same transaction as its SQL. Applying migrations manually with `psql` is not required; already-applied versions are skipped.
 
 ---
+
+## Auth & Account API
+
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | No | Create customer account (`name,email,password`) |
+| `POST` | `/api/auth/login` | No | Login for customer or admin; returns JWT with role |
+| `GET` | `/api/auth/me` | Bearer | Current authenticated user profile |
+| `GET` | `/api/admin/session` | Admin | Validate admin session |
+
+## Orders & Reviews API
+
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/orders` | Bearer | Create order for logged-in user; stores `user_id` |
+| `GET` | `/api/orders/mine` | Bearer | List current user's orders |
+| `GET` | `/api/orders/{id}` | Bearer | Get order (owner or admin only) |
+| `GET` | `/api/reviews` | No | List approved reviews |
+| `POST` | `/api/products/{id}/reviews` | Bearer | Create/update current user's product review |
+| `GET` | `/api/admin/reviews` | Admin | List all reviews for moderation |
+| `PUT` | `/api/admin/reviews/{id}/approve` | Admin | Approve review |
+| `PUT` | `/api/admin/reviews/{id}/reject` | Admin | Reject review |
+| `DELETE` | `/api/admin/reviews/{id}` | Admin | Delete review |
 
 ## Admin API
 
