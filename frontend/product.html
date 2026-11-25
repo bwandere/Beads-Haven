@@ -186,7 +186,7 @@
   </footer>
 
   <script type="module">
-    import { initHeader, renderProductCard, formatCurrency, showToast } from '/js/ui.js';
+    import { initHeader, renderProductCard, formatCurrency, showToast, requireCustomerAuth } from '/js/ui.js';
     import { fetchProductById, fetchProducts } from '/js/api.js';
     import { addToCart } from '/js/cart.js';
     import { getCollection, isSingleOptionProduct } from '/js/collections.js';
@@ -323,14 +323,12 @@
 
       // Add to cart & Buy now
       document.getElementById('btn-add-cart').addEventListener('click', () => {
-        const { requireCustomerAuth } = await import('/js/ui.js');
         if (!requireCustomerAuth({ type: 'add-to-cart', product: currentProduct, size: selectedSize, qty: selectedQty })) return;
         addToCart(currentProduct, selectedSize, selectedQty);
         showToast(`${currentProduct.name} (${selectedSize}) added to cart`);
       });
 
-      document.getElementById('btn-buy-now').addEventListener('click', async () => {
-        const { requireCustomerAuth } = await import('/js/ui.js');
+      document.getElementById('btn-buy-now').addEventListener('click', () => {
         if (!requireCustomerAuth({ type: 'buy-now', product: currentProduct, size: selectedSize, qty: selectedQty })) return;
         addToCart(currentProduct, selectedSize, selectedQty);
         window.location.href = '/checkout.html';

@@ -1151,3 +1151,22 @@
   font-size: 0.75rem;
   color: var(--ink-muted);
 }
+
+/* Account menu */
+.account-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 220px;
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 0.75rem;
+  z-index: 60;
+}
+.account-menu-head { font-weight: 700; font-size: 0.95rem; }
+.account-menu-email { font-size: 0.8rem; color: var(--muted-foreground); margin-bottom: 0.5rem; word-break: break-word; }
+.account-menu-link { display:block; width:100%; text-align:left; padding:0.5rem 0.25rem; color:inherit; background:none; border:none; font:inherit; cursor:pointer; text-decoration:none; }
+.account-menu-link:hover { color: var(--accent); }
