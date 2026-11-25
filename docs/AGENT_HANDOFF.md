@@ -19,8 +19,8 @@ Repo branch: `feat/beads-and-art`. Current goal: complete verification/fixes for
 - [x] Auth UI: auth.js, register/login/account pages, header account control.
 - [x] Cart/checkout: logged-out Add to cart / Buy now sends to register; pending action replay.
 - [x] API/frontend: remove simulated demo order fallback; handle 401 for customers.
-- [ ] Reviews: reviews API and admin moderation endpoints.
-- [ ] Reviews UI: reviews page, nav/footer/route changes, `/about` redirect, admin Reviews panel.
+- [x] Reviews: reviews API and admin moderation endpoints.
+- [x] Reviews UI: reviews page, nav/footer/route changes, `/about` redirect, admin Reviews panel.
 - [ ] Docs: update README.md and docs/AGENT_HANDOFF.md; final verification log.
 
 ### Part A — Database + admin CRUD

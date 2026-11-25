@@ -29,7 +29,7 @@
           </a>
           <div class="shop-dropdown-menu"></div>
         </div>
-        <a href="/about.html" class="nav-link">About</a>
+        <a href="/reviews.html" class="nav-link">Reviews</a>
         <a href="/contact.html" class="nav-link">Contact</a>
       </nav>
 
@@ -68,7 +68,7 @@
         </button>
         <div class="mobile-accordion-panel"></div>
       </div>
-      <a href="/about.html" class="nav-mobile-link">About</a>
+      <a href="/reviews.html" class="nav-mobile-link">Reviews</a>
       <a href="/contact.html" class="nav-mobile-link">Contact</a>
     </nav>
   </header>
@@ -187,7 +187,7 @@
       <div>
         <p class="footer-heading">Customer Care</p>
         <a href="/contact.html" class="footer-link">Custom Orders</a>
-        <a href="/about.html" class="footer-link">Our Story</a>
+        <a href="/reviews.html" class="footer-link">Reviews</a>
         <a href="/contact.html" class="footer-link">Contact &amp; Delivery</a>
         <a href="/cart.html" class="footer-link">Cart</a>
       </div>
@@ -203,8 +203,17 @@
     import { initHeader, formatCurrency, showToast } from '/js/ui.js';
     import { getCart, getCartSubtotal, getDeliveryFee, getCartTotal, clearCart } from '/js/cart.js';
     import { createOrder } from '/js/api.js';
+    import { getCustomerToken, getCustomer } from '/js/auth.js';
 
     initHeader();
+
+    const token = getCustomerToken();
+    if (!token) {
+      window.location.href = '/register.html';
+    }
+    const customer = getCustomer();
+    if (customer?.email) document.getElementById('email').value = customer.email;
+    if (customer?.name) document.getElementById('name').value = customer.name;
 
     let selectedPayment = 'mpesa';
 
@@ -282,10 +291,10 @@
       btn.textContent = 'Processing…';
 
       try {
-        const res = await createOrder(orderPayload);
+        const res = await createOrder(orderPayload, token);
         clearCart();
 
-        document.getElementById('modal-order-id').textContent = `Order Reference: ${res.id}`;
+        document.getElementById('modal-order-id').textContent = `Order Reference: ${res.id || res.orderId}`;
         document.getElementById('success-modal').style.display = 'flex';
       } catch (err) {
         showToast(err.message || 'Error creating order', 'error');

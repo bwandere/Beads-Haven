@@ -125,6 +125,40 @@ export async function fetchMyOrders(token) {
   return await res.json();
 }
 
+export async function fetchApprovedReviews() {
+  const res = await fetch(`${API_BASE}/reviews`);
+  if (!res.ok) throw new Error('Failed to fetch reviews');
+  return await res.json();
+}
+
+export async function submitProductReview(productId, payload, token) {
+  const res = await fetch(`${API_BASE}/products/${productId}/reviews`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    handleAuthFailure(res.status, 'customer');
+    throw new Error(errData.error || 'Failed to submit review');
+  }
+  return await res.json();
+}
+
+export async function adminFetchReviews(token) {
+  const res = await fetch(`${API_BASE}/admin/reviews`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) { handleAuthFailure(res.status, 'admin'); throw new Error('Failed to fetch reviews'); }
+  return await res.json();
+}
+
+export async function adminModerateReview(id, action, token) {
+  const method = action === 'delete' ? 'DELETE' : 'PUT';
+  const path = action === 'delete' ? `/api/admin/reviews/${id}` : `/api/admin/reviews/${id}/${action}`;
+  const res = await fetch(path, { method, headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) { handleAuthFailure(res.status, 'admin'); throw new Error('Review moderation failed'); }
+  return await res.json();
+}
+
 export async function loginUser(email, password) {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
