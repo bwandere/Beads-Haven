@@ -153,6 +153,14 @@
           <tbody id="admin-products-tbody"></tbody>
         </table>
       </div>
+
+      <div class="admin-card" style="margin-top: 1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;">
+          <h2 class="section-title" style="font-size:1.75rem;">Reviews Moderation</h2>
+          <button id="btn-refresh-reviews" class="btn btn-outline btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="admin-reviews-list" style="display:grid;gap:0.75rem;"></div>
+      </div>
     </div>
   </main>
 
@@ -264,7 +272,9 @@
       deleteProduct, 
       uploadProductImage, 
       deleteProductImage, 
-      reorderProductImages 
+      reorderProductImages,
+      adminFetchReviews,
+      adminModerateReview
     } from '/js/api.js';
     import { COLLECTIONS, getCollection } from '/js/collections.js';
 
@@ -284,6 +294,8 @@
     const btnLogout = document.getElementById('btn-logout');
     const tbody = document.getElementById('admin-products-tbody');
     const dbBanner = document.getElementById('db-unavailable-banner');
+    const reviewsList = document.getElementById('admin-reviews-list');
+    const btnRefreshReviews = document.getElementById('btn-refresh-reviews');
 
     const productModal = document.getElementById('product-modal');
     const modalTitle = document.getElementById('modal-title');
@@ -381,6 +393,7 @@
         dashboardView.style.display = 'block';
         btnLogout.style.display = 'inline-flex';
         loadAdminProducts();
+        loadAdminReviews();
         return true;
       } catch (err) {
         if (generation !== authGeneration) return false;
@@ -438,6 +451,38 @@
       showToast('Logged out');
       checkAuth();
     });
+
+    async function loadAdminReviews() {
+      try {
+        const reviews = await adminFetchReviews(adminToken);
+        if (!reviews.length) { reviewsList.innerHTML = '<div style="color:var(--muted-foreground);">No reviews found.</div>'; return; }
+        reviewsList.innerHTML = reviews.map(r => `
+          <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:0.75rem;">
+            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+              <div><strong>${escapeHtml(r.user_name || 'Customer')}</strong> · ${escapeHtml(r.product_id)} · ${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+              <div style="font-size:.8rem;color:var(--muted-foreground);">${r.is_approved ? 'Approved' : 'Pending/Rejected'}</div>
+            </div>
+            <p style="margin:.5rem 0;color:var(--muted-foreground);">${escapeHtml(r.comment)}</p>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" data-review-action="approve" data-id="${r.id}">Approve</button>
+              <button class="btn btn-outline btn-sm" data-review-action="reject" data-id="${r.id}">Reject</button>
+              <button class="btn btn-outline btn-sm" data-review-action="delete" data-id="${r.id}" style="color:var(--destructive);">Delete</button>
+            </div>
+          </div>`).join('');
+        reviewsList.querySelectorAll('[data-review-action]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            try {
+              await adminModerateReview(btn.dataset.id, btn.dataset.reviewAction, adminToken);
+              showToast('Review updated');
+              loadAdminReviews();
+            } catch (err) { showToast(err.message || 'Review update failed', 'error'); }
+          });
+        });
+      } catch (err) {
+        reviewsList.innerHTML = '<div style="color:var(--destructive);">Failed to load reviews.</div>';
+      }
+    }
+    btnRefreshReviews.addEventListener('click', loadAdminReviews);
 
     async function loadAdminProducts() {
       try {
