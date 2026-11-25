@@ -107,8 +107,9 @@ func main() {
 	mux.HandleFunc("DELETE /api/admin/products/{id}/images/{imageId}", requireDB(database, middleware.RequireAdmin(uploadHandler.DeleteImage)))
 	mux.HandleFunc("PUT /api/admin/products/{id}/images/order", requireDB(database, middleware.RequireAdmin(uploadHandler.ReorderImages)))
 
-	mux.HandleFunc("POST /api/orders", requireDB(database, orderHandler.Create))
-	mux.HandleFunc("GET /api/orders/{id}", requireDB(database, orderHandler.GetByID))
+	mux.HandleFunc("POST /api/orders", requireDB(database, middleware.RequireAuth(orderHandler.Create)))
+	mux.HandleFunc("GET /api/orders/mine", requireDB(database, middleware.RequireAuth(orderHandler.ListMine)))
+	mux.HandleFunc("GET /api/orders/{id}", requireDB(database, middleware.RequireAuth(orderHandler.GetByID)))
 
 	mux.HandleFunc("POST /api/auth/register", requireDB(database, authHandler.Register))
 	mux.HandleFunc("POST /api/auth/login", requireDB(database, authHandler.Login))
