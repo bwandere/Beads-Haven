@@ -124,6 +124,32 @@ export async function loginUser(email, password) {
   return await res.json();
 }
 
+export async function registerUser(name, email, password) {
+  const res = await fetch(`${API_BASE}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, password })
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || 'Registration failed');
+  }
+  return await res.json();
+}
+
+export async function fetchMe(token) {
+  const res = await fetch(`${API_BASE}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    const error = new Error(errData.error || 'Failed to load account');
+    error.status = res.status;
+    throw error;
+  }
+  return await res.json();
+}
+
 /* ==========================================================================
    Admin API (Strict - No products.json fallback)
    ========================================================================== */

@@ -14,7 +14,7 @@ Repo branch: `feat/beads-and-art`. Current goal: complete verification/fixes for
 ### Current — Reviews, customer auth, and account-aware checkout
 
 - [ ] Migration `005_auth_and_reviews.sql`: users.name, orders.user_id, reviews table, indexes, idempotent.
-- [ ] Auth backend: user-aware JWT claims, RequireAuth, register/login/me, admin vs customer login, rate limiting.
+- [x] Auth backend: user-aware JWT claims, RequireAuth, register/login/me, admin vs customer login, rate limiting.
 - [ ] Orders: require auth, store user_id, owner-only order access, `/api/orders/mine`.
 - [ ] Auth UI: auth.js, register/login/account pages, header account control.
 - [ ] Cart/checkout: logged-out Add to cart / Buy now sends to register; pending action replay.

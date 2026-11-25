@@ -18,8 +18,9 @@ type contextKey string
 const UserContextKey = contextKey("user")
 
 type Claims struct {
-	Email string `json:"email"`
-	Role  string `json:"role"`
+	UserID int    `json:"user_id"`
+	Email  string `json:"email"`
+	Role   string `json:"role"`
 	jwt.RegisteredClaims
 }
 
@@ -32,10 +33,11 @@ func GetJWTSecret() []byte {
 	return []byte(secret)
 }
 
-func GenerateToken(email, role string) (string, error) {
+func GenerateToken(userID int, email, role string) (string, error) {
 	claims := Claims{
-		Email: email,
-		Role:  role,
+		UserID: userID,
+		Email:  email,
+		Role:   role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -45,40 +47,57 @@ func GenerateToken(email, role string) (string, error) {
 	return token.SignedString(GetJWTSecret())
 }
 
+func parseClaims(r *http.Request) (*Claims, error) {
+	authHeader := r.Header.Get("Authorization")
+	if authHeader == "" {
+		return nil, fmt.Errorf("authorization header required")
+	}
+
+	parts := strings.Split(authHeader, " ")
+	if len(parts) != 2 || parts[0] != "Bearer" {
+		return nil, fmt.Errorf("invalid authorization header format")
+	}
+
+	token, err := jwt.ParseWithClaims(parts[1], &Claims{}, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return GetJWTSecret(), nil
+	})
+	if err != nil || !token.Valid {
+		return nil, fmt.Errorf("invalid or expired token")
+	}
+
+	claims, ok := token.Claims.(*Claims)
+	if !ok {
+		return nil, fmt.Errorf("invalid token claims")
+	}
+	return claims, nil
+}
+
+func RequireAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		claims, err := parseClaims(r)
+		if err != nil {
+			httpjson.WriteError(w, http.StatusUnauthorized, err.Error())
+			return
+		}
+		ctx := context.WithValue(r.Context(), UserContextKey, claims)
+		next(w, r.WithContext(ctx))
+	}
+}
+
 func RequireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		authHeader := r.Header.Get("Authorization")
-		if authHeader == "" {
-			httpjson.WriteError(w, http.StatusUnauthorized, "Authorization header required")
+		claims, err := parseClaims(r)
+		if err != nil {
+			httpjson.WriteError(w, http.StatusUnauthorized, err.Error())
 			return
 		}
-
-		parts := strings.Split(authHeader, " ")
-		if len(parts) != 2 || parts[0] != "Bearer" {
-			httpjson.WriteError(w, http.StatusUnauthorized, "Invalid authorization header format")
-			return
-		}
-
-		tokenStr := parts[1]
-
-		token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
-			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-			}
-			return GetJWTSecret(), nil
-		})
-
-		if err != nil || !token.Valid {
-			httpjson.WriteError(w, http.StatusUnauthorized, "Invalid or expired token")
-			return
-		}
-
-		claims, ok := token.Claims.(*Claims)
-		if !ok || claims.Role != "admin" {
+		if claims.Role != "admin" {
 			httpjson.WriteError(w, http.StatusForbidden, "Forbidden: admin role required")
 			return
 		}
-
 		ctx := context.WithValue(r.Context(), UserContextKey, claims)
 		next(w, r.WithContext(ctx))
 	}

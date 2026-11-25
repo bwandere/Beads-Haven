@@ -59,6 +59,7 @@ type OrderItem struct {
 
 type Order struct {
 	ID               string      `json:"id"`
+	UserID           *int        `json:"user_id,omitempty"`
 	CustomerName     string      `json:"customer_name"`
 	CustomerPhone    string      `json:"customer_phone"`
 	CustomerEmail    string      `json:"customer_email"`
@@ -75,6 +76,7 @@ type Order struct {
 
 type User struct {
 	ID           int       `json:"id"`
+	Name         string    `json:"name"`
 	Email        string    `json:"email"`
 	PasswordHash string    `json:"-"`
 	Role         string    `json:"role"`
@@ -82,6 +84,7 @@ type User struct {
 }
 
 type AuthRequest struct {
+	Name     string `json:"name"`
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
@@ -90,4 +93,18 @@ type AuthResponse struct {
 	Token string `json:"token"`
 	Role  string `json:"role"`
 	Email string `json:"email"`
+	Name  string `json:"name"`
+	ID    int    `json:"id"`
+}
+
+type Review struct {
+	ID         int       `json:"id"`
+	ProductID  string    `json:"product_id"`
+	UserID     int       `json:"user_id"`
+	UserName   string    `json:"user_name,omitempty"`
+	Rating     int       `json:"rating"`
+	Comment    string    `json:"comment"`
+	IsApproved bool      `json:"is_approved"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
