@@ -38,6 +38,27 @@ export function addToCart(product, size, qty = 1) {
   return cart;
 }
 
+export function handlePendingCartAction() {
+  const raw = sessionStorage.getItem('beads_haven_pending_action');
+  if (!raw) return null;
+  try {
+    const action = JSON.parse(raw);
+    if (action?.type === 'add-to-cart' && action.product) {
+      addToCart(action.product, action.size || 'One size', action.qty || 1);
+      sessionStorage.removeItem('beads_haven_pending_action');
+      return action;
+    }
+    if (action?.type === 'buy-now' && action.product) {
+      addToCart(action.product, action.size || 'One size', action.qty || 1);
+      sessionStorage.removeItem('beads_haven_pending_action');
+      return action;
+    }
+  } catch {
+    sessionStorage.removeItem('beads_haven_pending_action');
+  }
+  return null;
+}
+
 export function updateQuantity(productId, size, qty) {
   const cart = getCart();
   const item = cart.find(i => i.product.id === productId && i.size === size);

@@ -164,7 +164,19 @@ func main() {
 			http.ServeFile(w, r, filepath.Join(frontendDir, "checkout.html"))
 			return
 		case "/about":
-			http.ServeFile(w, r, filepath.Join(frontendDir, "about.html"))
+			http.Redirect(w, r, "/reviews.html", http.StatusMovedPermanently)
+			return
+		case "/reviews":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "reviews.html"))
+			return
+		case "/login":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "login.html"))
+			return
+		case "/register":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "register.html"))
+			return
+		case "/account":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "account.html"))
 			return
 		case "/contact":
 			http.ServeFile(w, r, filepath.Join(frontendDir, "contact.html"))

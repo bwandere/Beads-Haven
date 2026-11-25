@@ -4,6 +4,7 @@
 
 import { getCartCount, addToCart, getWishlist, toggleWishlist } from './cart.js';
 import { COLLECTIONS, BRAND, isSingleOptionProduct } from './collections.js';
+import { getCustomer, isCustomerLoggedIn, clearCustomerSession, setPendingAction } from './auth.js';
 
 export function formatCurrency(amount) {
   if (amount == null) return 'KSh 0';
@@ -185,6 +186,74 @@ export function initHeader() {
       window.location.href = '/shop.html';
     });
   }
+
+  renderAccountControl();
+}
+
+function renderAccountControl() {
+  const actions = document.querySelector('.header-actions');
+  if (!actions || actions.querySelector('.account-btn')) return;
+
+  const customer = getCustomer();
+  const loggedIn = isCustomerLoggedIn() && customer;
+  const accountBtn = document.createElement(loggedIn ? 'button' : 'a');
+  accountBtn.className = 'header-btn account-btn';
+  accountBtn.setAttribute('aria-label', loggedIn ? 'Account' : 'Sign in');
+  if (loggedIn) {
+    accountBtn.type = 'button';
+    accountBtn.title = customer.name || customer.email || 'Account';
+  } else {
+    accountBtn.href = '/register.html';
+    accountBtn.title = 'Create account';
+  }
+  accountBtn.innerHTML = `
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+  `;
+
+  const menuBtn = actions.querySelector('.mobile-menu-toggle');
+  actions.insertBefore(accountBtn, menuBtn || null);
+
+  const menu = document.createElement('div');
+  menu.className = 'account-menu';
+  menu.style.display = 'none';
+  actions.style.position = 'relative';
+  menu.innerHTML = loggedIn ? `
+    <div class="account-menu-head">${customer.name || 'My account'}</div>
+    <div class="account-menu-email">${customer.email || ''}</div>
+    <a href="/account.html" class="account-menu-link">My account</a>
+    <a href="/account.html#orders" class="account-menu-link">My orders</a>
+    <button type="button" class="account-menu-link account-menu-logout">Log out</button>
+  ` : '';
+  if (loggedIn) actions.appendChild(menu);
+
+  if (loggedIn) {
+    accountBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    });
+    menu.querySelector('.account-menu-logout').addEventListener('click', () => {
+      clearCustomerSession();
+      showToast('Logged out');
+      window.location.href = '/';
+    });
+    document.addEventListener('click', () => { menu.style.display = 'none'; });
+  }
+
+  window.addEventListener('auth:changed', () => {
+    accountBtn.remove();
+    menu.remove();
+    renderAccountControl();
+  }, { once: true });
+}
+
+export function requireCustomerAuth(action, redirectTo = '/register.html') {
+  if (isCustomerLoggedIn()) return true;
+  setPendingAction({ ...action, redirectTo: window.location.pathname + window.location.search });
+  window.location.href = redirectTo;
+  return false;
 }
 
 /**
@@ -284,6 +353,7 @@ export function renderProductCard(product) {
   const addBtn = card.querySelector('.add-cart-btn');
   addBtn.addEventListener('click', e => {
     e.preventDefault();
+    if (!requireCustomerAuth({ type: 'add-to-cart', product, size: defaultSize, qty: 1 })) return;
     addToCart(product, defaultSize, 1);
     showToast(`${product.name} added to cart`);
   });

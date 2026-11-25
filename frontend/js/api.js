@@ -5,11 +5,18 @@
  */
 
 const API_BASE = '/api';
+const ADMIN_TOKEN_KEY = 'beads_haven_admin_token';
+const CUSTOMER_TOKEN_KEY = 'beads_haven_customer_token';
 
-function handleAuthFailure(status) {
-  if (status === 401 || status === 403) {
-    localStorage.removeItem('beads_haven_admin_token');
+function handleAuthFailure(status, scope = 'admin') {
+  if (status !== 401 && status !== 403) return;
+  if (scope === 'admin') {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
     window.dispatchEvent(new CustomEvent('auth:expired'));
+  } else {
+    localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+    localStorage.removeItem('beads_haven_customer');
+    window.dispatchEvent(new CustomEvent('customer:auth:expired'));
   }
 }
 
@@ -83,31 +90,38 @@ export async function fetchProductById(id) {
   }
 }
 
-export async function createOrder(orderPayload) {
-  try {
-    const res = await fetch(`${API_BASE}/orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(orderPayload)
-    });
-    if (res.ok) {
-      return await res.json();
-    }
+export async function createOrder(orderPayload, token) {
+  const res = await fetch(`${API_BASE}/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(orderPayload)
+  });
+  if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
+    handleAuthFailure(res.status, 'customer');
     throw new Error(errData.error || `Failed to create order: ${res.status}`);
-  } catch (err) {
-    console.info('Simulated order fallback:', err.message);
-    return {
-      success: true,
-      orderId: 'ORD-' + Math.floor(100000 + Math.random() * 900000),
-      message: 'Order placed successfully (demo mode)'
-    };
   }
+  return await res.json();
 }
 
-export async function fetchOrderById(id) {
-  const res = await fetch(`${API_BASE}/orders/${id}`);
-  if (!res.ok) throw new Error('Order not found');
+export async function fetchOrderById(id, token) {
+  const res = await fetch(`${API_BASE}/orders/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) {
+    handleAuthFailure(res.status, 'customer');
+    throw new Error('Order not found');
+  }
+  return await res.json();
+}
+
+export async function fetchMyOrders(token) {
+  const res = await fetch(`${API_BASE}/orders/mine`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    handleAuthFailure(res.status, 'customer');
+    const err = new Error(errData.error || 'Failed to fetch orders');
+    err.status = res.status;
+    throw err;
+  }
   return await res.json();
 }
 
@@ -174,7 +188,7 @@ export async function adminFetchProducts(token) {
   const res = await fetch(`${API_BASE}/products`, { headers });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    handleAuthFailure(res.status);
+    handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || `Failed to fetch products: ${res.status}`);
   }
   return await res.json();
@@ -191,7 +205,7 @@ export async function createAdminProduct(productData, token) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    handleAuthFailure(res.status);
+    handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to create product');
   }
   return await res.json();
@@ -208,7 +222,7 @@ export async function updateAdminProduct(productId, productData, token) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    handleAuthFailure(res.status);
+    handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to update product');
   }
   return await res.json();
@@ -224,7 +238,7 @@ export async function deleteProduct(productId, token) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    handleAuthFailure(res.status);
+    handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to delete product');
   }
   return await res.json();
@@ -250,7 +264,7 @@ export async function uploadProductImage(productId, files, token) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    handleAuthFailure(res.status);
+    handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Image upload failed');
   }
   return await res.json();
@@ -266,7 +280,7 @@ export async function deleteProductImage(productId, imageId, token) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    handleAuthFailure(res.status);
+    handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to delete image');
   }
   return await res.json();
@@ -283,7 +297,7 @@ export async function reorderProductImages(productId, orderArray, token) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    handleAuthFailure(res.status);
+    handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to reorder images');
   }
   return await res.json();

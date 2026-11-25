@@ -323,11 +323,15 @@
 
       // Add to cart & Buy now
       document.getElementById('btn-add-cart').addEventListener('click', () => {
+        const { requireCustomerAuth } = await import('/js/ui.js');
+        if (!requireCustomerAuth({ type: 'add-to-cart', product: currentProduct, size: selectedSize, qty: selectedQty })) return;
         addToCart(currentProduct, selectedSize, selectedQty);
         showToast(`${currentProduct.name} (${selectedSize}) added to cart`);
       });
 
-      document.getElementById('btn-buy-now').addEventListener('click', () => {
+      document.getElementById('btn-buy-now').addEventListener('click', async () => {
+        const { requireCustomerAuth } = await import('/js/ui.js');
+        if (!requireCustomerAuth({ type: 'buy-now', product: currentProduct, size: selectedSize, qty: selectedQty })) return;
         addToCart(currentProduct, selectedSize, selectedQty);
         window.location.href = '/checkout.html';
       });
