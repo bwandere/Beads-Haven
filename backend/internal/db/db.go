@@ -15,6 +15,13 @@ import (
 )
 
 func Connect(connStr string) (*sql.DB, error) {
+	if strings.Contains(connStr, "render.com") && !strings.Contains(connStr, "sslmode=") {
+		sep := "?"
+		if strings.Contains(connStr, "?") {
+			sep = "&"
+		}
+		connStr += sep + "sslmode=require"
+	}
 	db, err := sql.Open("pgx", connStr)
 	if err != nil {
 		return nil, fmt.Errorf("error opening database: %w", err)
