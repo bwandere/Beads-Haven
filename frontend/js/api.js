@@ -332,8 +332,10 @@ export async function deleteProduct(productId, token) {
     handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to delete product');
   }
-  return (await res.json()).map ? (await (async()=>{const r=await res.clone?.(); return null})(), null) : await res.json();
-}(productId, files, token) {
+  return await res.json();
+}
+
+export async function uploadProductImages(productId, files, token) {
   if (!files) return [];
   const fileArray = files instanceof File ? [files] : Array.from(files);
   if (fileArray.length === 0) return [];
