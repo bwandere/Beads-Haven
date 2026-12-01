@@ -84,11 +84,11 @@
       <div style="display: grid; gap: 1.25rem; grid-template-columns: repeat(2, 1fr);">
         <div class="checkout-card">
           <p class="eyebrow" style="color: var(--muted-foreground);">Phone &amp; M-Pesa</p>
-          <p style="font-weight: 700; font-size: 1.125rem;">+254 700 000 000</p>
+          <p style="font-weight: 700; font-size: 1.125rem;">+254 768032364</p>
         </div>
         <div class="checkout-card">
           <p class="eyebrow" style="color: var(--muted-foreground);">WhatsApp</p>
-          <p style="font-weight: 700; font-size: 1.125rem;">+254 700 000 000</p>
+          <p style="font-weight: 700; font-size: 1.125rem;">+254 7414173735</p>
         </div>
         <div class="checkout-card">
           <p class="eyebrow" style="color: var(--muted-foreground);">Email</p>
@@ -96,7 +96,7 @@
         </div>
         <div class="checkout-card">
           <p class="eyebrow" style="color: var(--muted-foreground);">Artisan Studio</p>
-          <p style="font-weight: 700; font-size: 1.125rem;">Nairobi CBD, Kenya</p>
+          <p style="font-weight: 700; font-size: 1.125rem;">Maseno, Kenya</p>
         </div>
         <div class="checkout-card" style="grid-column: 1 / -1;">
           <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Custom Beadwork Requests</h3>
@@ -130,6 +130,12 @@
           <div class="form-group">
             <label for="contact-msg" class="form-label">Message / Custom specs (colors, sizes, design)</label>
             <textarea id="contact-msg" class="form-textarea" placeholder="Tell us about the piece you would like handcrafted..." rows="4" required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="contact-image" class="form-label">Inspiration image (optional)</label>
+            <input type="file" id="contact-image" class="form-input" accept="image/jpeg,image/png,image/webp">
+            <small style="color:var(--muted-foreground);font-size:.75rem;">JPG, PNG, or WebP. Max 5MB.</small>
+            <img id="contact-image-preview" alt="Inspiration preview" style="display:none;margin-top:.75rem;max-width:180px;border-radius:var(--radius-md);border:1px solid var(--border);">
           </div>
           <button type="submit" class="btn btn-accent btn-xl" style="align-self: flex-start;">Send message</button>
         </form>
@@ -173,13 +179,38 @@
 
   <script type="module">
     import { initHeader, showToast } from '/js/ui.js';
+    import { submitContactMessage } from '/js/api.js';
     initHeader();
 
     const form = document.getElementById('contact-form');
-    form.addEventListener('submit', e => {
+    const imageInput = document.getElementById('contact-image');
+    const preview = document.getElementById('contact-image-preview');
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files?.[0];
+      if (!file) { preview.style.display='none'; preview.src=''; return; }
+      if (file.size > 5*1024*1024) { showToast('Image exceeds 5MB', 'error'); imageInput.value=''; preview.style.display='none'; return; }
+      preview.src = URL.createObjectURL(file); preview.style.display='block';
+    });
+
+    form.addEventListener('submit', async e => {
       e.preventDefault();
-      showToast('Thank you! Your message has been received. We will be in touch shortly.');
-      form.reset();
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Sending...';
+      try {
+        const fd = new FormData();
+        fd.append('name', document.getElementById('contact-name').value.trim());
+        fd.append('contact_info', document.getElementById('contact-info').value.trim());
+        fd.append('inquiry_type', document.getElementById('contact-type').value);
+        fd.append('message', document.getElementById('contact-msg').value.trim());
+        if (imageInput.files?.[0]) fd.append('image', imageInput.files[0]);
+        await submitContactMessage(fd);
+        showToast('Thank you! Your message has been received.');
+        form.reset(); preview.style.display='none'; preview.src='';
+      } catch (err) {
+        showToast(err.message || 'Failed to send message', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Send message';
+      }
     });
   </script>
 </body>

@@ -99,11 +99,12 @@ type AuthResponse struct {
 
 type Review struct {
 	ID         int       `json:"id"`
-	ProductID  string    `json:"product_id"`
+	ProductID  *string   `json:"product_id,omitempty"`
 	UserID     int       `json:"user_id"`
 	UserName   string    `json:"user_name,omitempty"`
 	Rating     int       `json:"rating"`
 	Comment    string    `json:"comment"`
+	ImageURL   string    `json:"image_url,omitempty"`
 	IsApproved bool      `json:"is_approved"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`

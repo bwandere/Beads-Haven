@@ -8,23 +8,96 @@
 </head>
 <body>
   <header class="site-header"><div class="container header-container"><a href="/" class="brand-link"><img src="/assets/images/logo.png" alt="Beads Haven" class="brand-logo"><span class="brand-name">Beads<span class="text-accent"> Haven</span></span></a><nav class="nav-desktop"><a href="/" class="nav-link">Home</a><div class="nav-item-dropdown"><a href="/shop.html" class="nav-link nav-shop-trigger">Shop<svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></a><div class="shop-dropdown-menu"></div></div><a href="/reviews.html" class="nav-link active">Reviews</a><a href="/contact.html" class="nav-link">Contact</a></nav><div class="header-actions"><button class="header-btn header-search-btn" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button><a href="/cart.html" class="header-btn" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg><span class="cart-badge" style="display:none;">0</span></a><button class="mobile-menu-toggle" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button></div></div><nav class="nav-mobile"><a href="/" class="nav-mobile-link">Home</a><div class="mobile-accordion"><button class="mobile-accordion-trigger" type="button" aria-expanded="false"><span>Shop Collections</span><svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="mobile-accordion-panel"></div></div><a href="/reviews.html" class="nav-mobile-link active">Reviews</a><a href="/contact.html" class="nav-mobile-link">Contact</a></nav></header>
+
   <main class="container" style="padding:3rem 0 5rem;">
     <p class="eyebrow">Customer voices</p>
     <h1 class="section-title" style="margin-bottom:.5rem;">Reviews & Testimonials</h1>
-    <p style="color:var(--muted-foreground);max-width:42rem;margin-bottom:2rem;">Real feedback from customers who wear and gift our handmade beadwork.</p>
+    <p style="color:var(--muted-foreground);max-width:42rem;margin-bottom:2rem;">Share your experience and photos of your beadwork pieces.</p>
+
+    <div class="checkout-card" style="margin-bottom:2rem;max-width:44rem;">
+      <h2 style="font-size:1.5rem;margin-bottom:1rem;">Leave a review</h2>
+      <form id="review-form" style="display:flex;flex-direction:column;gap:1rem;">
+        <div class="form-group">
+          <label class="form-label" for="review-rating">Rating</label>
+          <select id="review-rating" class="form-select" required>
+            <option value="5">5 - Excellent</option><option value="4">4 - Great</option><option value="3">3 - Good</option><option value="2">2 - Fair</option><option value="1">1 - Poor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="review-comment">Your review</label>
+          <textarea id="review-comment" class="form-textarea" rows="4" required placeholder="Tell us what you loved..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="review-image">Upload photo (optional)</label>
+          <input id="review-image" type="file" class="form-input" accept="image/jpeg,image/png,image/webp">
+          <img id="review-image-preview" alt="Review preview" style="display:none;margin-top:.75rem;max-width:180px;border-radius:var(--radius-md);border:1px solid var(--border);">
+        </div>
+        <button class="btn btn-accent btn-lg" type="submit" style="align-self:flex-start;">Submit review</button>
+        <p id="review-auth-note" style="color:var(--muted-foreground);font-size:.875rem;display:none;">Please <a href="/login.html" style="color:var(--primary);font-weight:700;">sign in</a> to submit a review.</p>
+      </form>
+    </div>
+
     <div id="reviews-list" style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));"></div>
   </main>
+
   <footer class="site-footer"><div class="container footer-bottom"><div>© 2026 Beads Haven · Beads &amp; Art · Handcrafted in Nairobi, Kenya</div></div></footer>
+
   <script type="module">
-    import { initHeader } from '/js/ui.js';
-    import { fetchApprovedReviews } from '/js/api.js';
+    import { initHeader, showToast } from '/js/ui.js';
+    import { fetchApprovedReviews, submitReview } from '/js/api.js';
+    import { getCustomerToken, isCustomerLoggedIn } from '/js/auth.js';
     initHeader();
+
     const list = document.getElementById('reviews-list');
-    try {
-      const reviews = await fetchApprovedReviews();
-      if (!reviews.length) { list.innerHTML = '<div class="checkout-card">No reviews yet.</div>'; }
-      else list.innerHTML = reviews.map(r => `<article class="checkout-card"><div style="color:var(--accent);font-weight:700;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><p style="margin:.75rem 0;line-height:1.7;">${r.comment.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p><div style="color:var(--muted-foreground);font-size:.875rem;"><strong>${(r.user_name||'Customer').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</strong> · ${new Date(r.created_at).toLocaleDateString()}</div></article>`).join('');
-    } catch (e) { list.innerHTML = '<div class="checkout-card">Unable to load reviews.</div>'; }
+    const form = document.getElementById('review-form');
+    const imageInput = document.getElementById('review-image');
+    const preview = document.getElementById('review-image-preview');
+    const authNote = document.getElementById('review-auth-note');
+
+    if (!isCustomerLoggedIn()) { authNote.style.display = 'block'; }
+
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files?.[0];
+      if (!file) { preview.style.display='none'; preview.src=''; return; }
+      if (file.size > 5*1024*1024) { showToast('Image exceeds 5MB','error'); imageInput.value=''; preview.style.display='none'; return; }
+      preview.src = URL.createObjectURL(file); preview.style.display='block';
+    });
+
+    function escapeHtml(str=''){ return String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    async function loadReviews(){
+      try {
+        const reviews = await fetchApprovedReviews();
+        if (!reviews.length) { list.innerHTML = '<div class="checkout-card">No reviews yet.</div>'; return; }
+        list.innerHTML = reviews.map(r => `
+          <article class="checkout-card">
+            <div style="color:var(--accent);font-weight:700;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+            <p style="margin:.75rem 0;line-height:1.7;">${escapeHtml(r.comment)}</p>
+            ${r.image_url ? `<img src="${escapeHtml(r.image_url)}" alt="Review image" loading="lazy" style="width:100%;max-height:240px;object-fit:cover;border-radius:var(--radius-md);margin-bottom:.75rem;">` : ''}
+            <div style="color:var(--muted-foreground);font-size:.875rem;"><strong>${escapeHtml(r.user_name||'Customer')}</strong> · ${new Date(r.created_at).toLocaleDateString()}</div>
+          </article>`).join('');
+      } catch (e) { list.innerHTML = '<div class="checkout-card">Unable to load reviews.</div>'; }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = getCustomerToken();
+      if (!token) { showToast('Please sign in to submit a review', 'error'); window.location.href='/login.html'; return; }
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Submitting...';
+      try {
+        const fd = new FormData();
+        fd.append('rating', document.getElementById('review-rating').value);
+        fd.append('comment', document.getElementById('review-comment').value.trim());
+        if (imageInput.files?.[0]) fd.append('image', imageInput.files[0]);
+        await submitReview(fd, token);
+        showToast('Review submitted');
+        form.reset(); preview.style.display='none'; preview.src='';
+        loadReviews();
+      } catch (err) { showToast(err.message || 'Failed to submit review', 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Submit review'; }
+    });
+
+    loadReviews();
   </script>
 </body>
 </html>

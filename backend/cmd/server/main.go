@@ -95,6 +95,7 @@ func main() {
 	authHandler := &handlers.AuthHandler{DB: database}
 	uploadHandler := &handlers.UploadHandler{DB: database}
 	reviewHandler := &handlers.ReviewHandler{DB: database}
+	contactHandler := &handlers.ContactHandler{DB: database}
 
 	// API Routes (Go 1.22+ routing)
 	mux.HandleFunc("GET /api/products", requireDB(database, prodHandler.List))
@@ -113,11 +114,16 @@ func main() {
 	mux.HandleFunc("GET /api/orders/{id}", requireDB(database, middleware.RequireAuth(orderHandler.GetByID)))
 
 	mux.HandleFunc("GET /api/reviews", requireDB(database, reviewHandler.ListApproved))
+	mux.HandleFunc("POST /api/reviews", requireDB(database, middleware.RequireAuth(reviewHandler.CreateGeneral)))
 	mux.HandleFunc("POST /api/products/{id}/reviews", requireDB(database, middleware.RequireAuth(reviewHandler.CreateForProduct)))
 	mux.HandleFunc("GET /api/admin/reviews", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminList)))
 	mux.HandleFunc("PUT /api/admin/reviews/{id}/approve", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminApprove)))
 	mux.HandleFunc("PUT /api/admin/reviews/{id}/reject", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminReject)))
 	mux.HandleFunc("DELETE /api/admin/reviews/{id}", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminDelete)))
+
+	mux.HandleFunc("POST /api/contact", requireDB(database, contactHandler.Create))
+	mux.HandleFunc("GET /api/admin/contact-messages", requireDB(database, middleware.RequireAdmin(contactHandler.AdminList)))
+	mux.HandleFunc("DELETE /api/admin/contact-messages/{id}", requireDB(database, middleware.RequireAdmin(contactHandler.AdminDelete)))
 
 	mux.HandleFunc("POST /api/auth/register", requireDB(database, authHandler.Register))
 	mux.HandleFunc("POST /api/auth/login", requireDB(database, authHandler.Login))

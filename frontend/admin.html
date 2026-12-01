@@ -156,6 +156,14 @@
 
       <div class="admin-card" style="margin-top: 1.5rem;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;">
+          <h2 class="section-title" style="font-size:1.75rem;">Custom Messages &amp; Inspos</h2>
+          <button id="btn-refresh-messages" class="btn btn-outline btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="admin-messages-list" style="display:grid;gap:0.75rem;"></div>
+      </div>
+
+      <div class="admin-card" style="margin-top: 1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;">
           <h2 class="section-title" style="font-size:1.75rem;">Reviews Moderation</h2>
           <button id="btn-refresh-reviews" class="btn btn-outline btn-sm" type="button">Refresh</button>
         </div>
@@ -274,7 +282,9 @@
       deleteProductImage, 
       reorderProductImages,
       adminFetchReviews,
-      adminModerateReview
+      adminModerateReview,
+      adminFetchContactMessages,
+      adminDeleteContactMessage
     } from '/js/api.js';
     import { COLLECTIONS, getCollection } from '/js/collections.js';
 
@@ -296,6 +306,8 @@
     const dbBanner = document.getElementById('db-unavailable-banner');
     const reviewsList = document.getElementById('admin-reviews-list');
     const btnRefreshReviews = document.getElementById('btn-refresh-reviews');
+    const messagesList = document.getElementById('admin-messages-list');
+    const btnRefreshMessages = document.getElementById('btn-refresh-messages');
 
     const productModal = document.getElementById('product-modal');
     const modalTitle = document.getElementById('modal-title');
@@ -394,6 +406,7 @@
         btnLogout.style.display = 'inline-flex';
         loadAdminProducts();
         loadAdminReviews();
+        loadAdminMessages();
         return true;
       } catch (err) {
         if (generation !== authGeneration) return false;
@@ -452,6 +465,33 @@
       checkAuth();
     });
 
+    async function loadAdminMessages() {
+      try {
+        const msgs = await adminFetchContactMessages(adminToken);
+        if (!msgs.length) { messagesList.innerHTML = '<div style="color:var(--muted-foreground);">No messages yet.</div>'; return; }
+        messagesList.innerHTML = msgs.map(m => `
+          <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:0.75rem;">
+            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+              <div><strong>${escapeHtml(m.name)}</strong> · ${escapeHtml(m.contact_info)} · <span style="color:var(--muted-foreground);">${escapeHtml(m.inquiry_type)}</span></div>
+              <div style="font-size:.8rem;color:var(--muted-foreground);">${new Date(m.created_at).toLocaleString()}</div>
+            </div>
+            <p style="margin:.5rem 0;color:var(--muted-foreground);white-space:pre-wrap;">${escapeHtml(m.message)}</p>
+            ${m.image_url ? `<a href="${escapeHtml(m.image_url)}" target="_blank" rel="noopener"><img src="${escapeHtml(m.image_url)}" alt="Inspiration image" style="max-width:180px;max-height:180px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border);margin-bottom:.5rem;"></a>` : ''}
+            <div><button class="btn btn-outline btn-sm" data-msg-delete="${m.id}" style="color:var(--destructive);">Delete</button></div>
+          </div>`).join('');
+        messagesList.querySelectorAll('[data-msg-delete]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete this message?')) return;
+            try { await adminDeleteContactMessage(btn.dataset.msgDelete, adminToken); showToast('Message deleted'); loadAdminMessages(); }
+            catch (err) { showToast(err.message || 'Delete failed', 'error'); }
+          });
+        });
+      } catch (err) {
+        messagesList.innerHTML = '<div style="color:var(--destructive);">Failed to load messages.</div>';
+      }
+    }
+    btnRefreshMessages.addEventListener('click', loadAdminMessages);
+
     async function loadAdminReviews() {
       try {
         const reviews = await adminFetchReviews(adminToken);
@@ -459,10 +499,11 @@
         reviewsList.innerHTML = reviews.map(r => `
           <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:0.75rem;">
             <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
-              <div><strong>${escapeHtml(r.user_name || 'Customer')}</strong> · ${escapeHtml(r.product_id)} · ${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+              <div><strong>${escapeHtml(r.user_name || 'Customer')}</strong> · ${escapeHtml(r.product_id || 'General')} · ${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
               <div style="font-size:.8rem;color:var(--muted-foreground);">${r.is_approved ? 'Approved' : 'Pending/Rejected'}</div>
             </div>
             <p style="margin:.5rem 0;color:var(--muted-foreground);">${escapeHtml(r.comment)}</p>
+            ${r.image_url ? `<a href="${escapeHtml(r.image_url)}" target="_blank" rel="noopener"><img src="${escapeHtml(r.image_url)}" alt="Review image" style="max-width:160px;max-height:160px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border);margin-bottom:.5rem;"></a>` : ''}
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
               <button class="btn btn-outline btn-sm" data-review-action="approve" data-id="${r.id}">Approve</button>
               <button class="btn btn-outline btn-sm" data-review-action="reject" data-id="${r.id}">Reject</button>

@@ -132,16 +132,58 @@ export async function fetchApprovedReviews() {
 }
 
 export async function submitProductReview(productId, payload, token) {
+  const isForm = payload instanceof FormData;
   const res = await fetch(`${API_BASE}/products/${productId}/reviews`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify(payload)
+    headers: { ...(isForm ? {} : { 'Content-Type': 'application/json' }), Authorization: `Bearer ${token}` },
+    body: isForm ? payload : JSON.stringify(payload)
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     handleAuthFailure(res.status, 'customer');
     throw new Error(errData.error || 'Failed to submit review');
   }
+  return await res.json();
+}
+
+export async function submitReview(payload, token) {
+  const isForm = payload instanceof FormData;
+  const res = await fetch(`${API_BASE}/reviews`, {
+    method: 'POST',
+    headers: { ...(isForm ? {} : { 'Content-Type': 'application/json' }), Authorization: `Bearer ${token}` },
+    body: isForm ? payload : JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    handleAuthFailure(res.status, 'customer');
+    throw new Error(errData.error || 'Failed to submit review');
+  }
+  return await res.json();
+}
+
+export async function submitContactMessage(payload) {
+  const isForm = payload instanceof FormData;
+  const res = await fetch(`${API_BASE}/contact`, {
+    method: 'POST',
+    headers: isForm ? {} : { 'Content-Type': 'application/json' },
+    body: isForm ? payload : JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || 'Failed to send message');
+  }
+  return await res.json();
+}
+
+export async function adminFetchContactMessages(token) {
+  const res = await fetch(`${API_BASE}/admin/contact-messages`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) { handleAuthFailure(res.status, 'admin'); throw new Error('Failed to fetch messages'); }
+  return await res.json();
+}
+
+export async function adminDeleteContactMessage(id, token) {
+  const res = await fetch(`${API_BASE}/admin/contact-messages/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) { handleAuthFailure(res.status, 'admin'); throw new Error('Failed to delete message'); }
   return await res.json();
 }
 
