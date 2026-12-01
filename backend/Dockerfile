@@ -1,13 +1,11 @@
 # Build stage
-FROM golang:1.22-alpine AS builder
+FROM golang:1.26-alpine AS builder
 WORKDIR /app
 
 # Install build deps
 RUN apk add --no-cache git ca-certificates
 
 COPY go.mod go.sum ./
-# Adjust go directive for builder compatibility if needed
-RUN sed -i 's/^go 1\.[0-9]\+\.[0-9]\+$/go 1.22.2/' go.mod || true
 RUN go mod download
 
 COPY . .
