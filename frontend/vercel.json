@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/product/:id", "destination": "/product.html?id=:id" },
+    { "source": "/bracelets", "destination": "/shop.html?type=bracelets" },
+    { "source": "/necklaces", "destination": "/shop.html?type=necklaces" },
+    { "source": "/rings", "destination": "/shop.html?type=rings" },
+    { "source": "/bags", "destination": "/shop.html?type=bags" },
+    { "source": "/fashion-accessories", "destination": "/shop.html?type=fashion-accessories" },
+    { "source": "/art-decor", "destination": "/shop.html?type=art-decor" },
+    { "source": "/shop", "destination": "/shop.html" },
+    { "source": "/cart", "destination": "/cart.html" },
+    { "source": "/checkout", "destination": "/checkout.html" },
+    { "source": "/reviews", "destination": "/reviews.html" },
+    { "source": "/about", "destination": "/reviews.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/register", "destination": "/register.html" },
+    { "source": "/account", "destination": "/account.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/admin", "destination": "/admin.html" }
+  ]
+}

@@ -1,9 +1,9 @@
 /**
- * Amazing Outfits - Cart Management (localStorage)
+ * Beads Haven - Cart Management (localStorage)
  */
 
-const CART_STORAGE_KEY = 'amazing_outfits_cart';
-const WISHLIST_STORAGE_KEY = 'amazing_outfits_wishlist';
+const CART_STORAGE_KEY = 'beads_haven_cart';
+const WISHLIST_STORAGE_KEY = 'beads_haven_wishlist';
 
 export function getCart() {
   try {
@@ -36,6 +36,27 @@ export function addToCart(product, size, qty = 1) {
 
   saveCart(cart);
   return cart;
+}
+
+export function handlePendingCartAction() {
+  const raw = sessionStorage.getItem('beads_haven_pending_action');
+  if (!raw) return null;
+  try {
+    const action = JSON.parse(raw);
+    if (action?.type === 'add-to-cart' && action.product) {
+      addToCart(action.product, action.size || 'One size', action.qty || 1);
+      sessionStorage.removeItem('beads_haven_pending_action');
+      return action;
+    }
+    if (action?.type === 'buy-now' && action.product) {
+      addToCart(action.product, action.size || 'One size', action.qty || 1);
+      sessionStorage.removeItem('beads_haven_pending_action');
+      return action;
+    }
+  } catch {
+    sessionStorage.removeItem('beads_haven_pending_action');
+  }
+  return null;
 }
 
 export function updateQuantity(productId, size, qty) {

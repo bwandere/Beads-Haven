@@ -9,9 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"amazing-outfits/internal/db"
-	"amazing-outfits/internal/handlers"
-	"amazing-outfits/internal/middleware"
+	"beads-haven/internal/db"
+	"beads-haven/internal/handlers"
+	"beads-haven/internal/httpjson"
+	"beads-haven/internal/middleware"
 )
 
 func loadEnvFile(path string) {
@@ -37,6 +38,16 @@ func loadEnvFile(path string) {
 	}
 }
 
+func requireDB(database *sql.DB, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if database == nil {
+			httpjson.WriteError(w, http.StatusServiceUnavailable, "Database unavailable")
+			return
+		}
+		next(w, r)
+	}
+}
+
 func main() {
 	loadEnvFile(".env")
 
@@ -45,20 +56,34 @@ func main() {
 		port = "8080"
 	}
 
+	jwtSecret := os.Getenv("JWT_SECRET")
+	isDev := strings.ToLower(os.Getenv("DEV")) == "true"
+	if jwtSecret == "" {
+		if !isDev {
+			log.Fatalf("FATAL: JWT_SECRET environment variable is required (or set DEV=true for development)")
+		}
+		log.Println("WARNING: JWT_SECRET is unset; using insecure fallback because DEV=true.")
+	}
+
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
-		dbURL = "postgres://postgres:postgres@localhost:5432/amazing_outfits?sslmode=disable"
+		dbURL = "postgres://postgres:postgres@localhost:5432/beads_haven?sslmode=disable"
 	}
 
 	var database *sql.DB
 	var err error
 	database, err = db.Connect(dbURL)
 	if err != nil {
-		log.Printf("Warning: Failed to connect to PostgreSQL (%v). Operating in offline/mock mode.", err)
+		log.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+		log.Printf("LOUD STARTUP WARNING: Database connection failed: %v", err)
+		log.Println("Database is unavailable. All /api/* endpoints will return 503.")
+		log.Println("Storefront will fall back to products.json; Admin operations will be disabled.")
+		log.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+		database = nil
 	} else {
 		defer database.Close()
-		if err := db.EnsureSchema(database); err != nil {
-			log.Printf("Warning: Schema check returned: %v", err)
+		if err := db.RunMigrations(database); err != nil {
+			log.Fatalf("FATAL: Database migration failed: %v", err)
 		}
 	}
 
@@ -69,26 +94,53 @@ func main() {
 	orderHandler := &handlers.OrderHandler{DB: database}
 	authHandler := &handlers.AuthHandler{DB: database}
 	uploadHandler := &handlers.UploadHandler{DB: database}
+	reviewHandler := &handlers.ReviewHandler{DB: database}
+	contactHandler := &handlers.ContactHandler{DB: database}
 
 	// API Routes (Go 1.22+ routing)
-	mux.HandleFunc("GET /api/products", prodHandler.List)
-	mux.HandleFunc("GET /api/products/{id}", prodHandler.GetByID)
+	mux.HandleFunc("GET /api/products", requireDB(database, prodHandler.List))
+	mux.HandleFunc("GET /api/products/{id}", requireDB(database, prodHandler.GetByID))
 
-	mux.HandleFunc("POST /api/admin/products", middleware.RequireAdmin(prodHandler.Create))
-	mux.HandleFunc("PUT /api/admin/products/{id}", middleware.RequireAdmin(prodHandler.Update))
-	mux.HandleFunc("DELETE /api/admin/products/{id}", middleware.RequireAdmin(prodHandler.Delete))
-	mux.HandleFunc("POST /api/admin/products/{id}/images", middleware.RequireAdmin(uploadHandler.UploadImage))
+	mux.HandleFunc("POST /api/admin/products", requireDB(database, middleware.RequireAdmin(prodHandler.Create)))
+	mux.HandleFunc("PUT /api/admin/products/{id}", requireDB(database, middleware.RequireAdmin(prodHandler.Update)))
+	mux.HandleFunc("DELETE /api/admin/products/{id}", requireDB(database, middleware.RequireAdmin(prodHandler.Delete)))
 
-	mux.HandleFunc("POST /api/orders", orderHandler.Create)
-	mux.HandleFunc("GET /api/orders/{id}", orderHandler.GetByID)
+	mux.HandleFunc("POST /api/admin/products/{id}/images", requireDB(database, middleware.RequireAdmin(uploadHandler.UploadImage)))
+	mux.HandleFunc("DELETE /api/admin/products/{id}/images/{imageId}", requireDB(database, middleware.RequireAdmin(uploadHandler.DeleteImage)))
+	mux.HandleFunc("PUT /api/admin/products/{id}/images/order", requireDB(database, middleware.RequireAdmin(uploadHandler.ReorderImages)))
 
-	mux.HandleFunc("POST /api/auth/register", authHandler.Register)
-	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
+	mux.HandleFunc("POST /api/orders", requireDB(database, middleware.RequireAuth(orderHandler.Create)))
+	mux.HandleFunc("GET /api/orders/mine", requireDB(database, middleware.RequireAuth(orderHandler.ListMine)))
+	mux.HandleFunc("GET /api/orders/{id}", requireDB(database, middleware.RequireAuth(orderHandler.GetByID)))
 
-	// Static Assets & Clean Page Routing
-	frontendDir := "frontend"
-	if _, err := os.Stat(frontendDir); os.IsNotExist(err) {
-		frontendDir = "."
+	mux.HandleFunc("GET /api/reviews", requireDB(database, reviewHandler.ListApproved))
+	mux.HandleFunc("POST /api/reviews", requireDB(database, middleware.RequireAuth(reviewHandler.CreateGeneral)))
+	mux.HandleFunc("POST /api/products/{id}/reviews", requireDB(database, middleware.RequireAuth(reviewHandler.CreateForProduct)))
+	mux.HandleFunc("GET /api/admin/reviews", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminList)))
+	mux.HandleFunc("PUT /api/admin/reviews/{id}/approve", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminApprove)))
+	mux.HandleFunc("PUT /api/admin/reviews/{id}/reject", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminReject)))
+	mux.HandleFunc("DELETE /api/admin/reviews/{id}", requireDB(database, middleware.RequireAdmin(reviewHandler.AdminDelete)))
+
+	mux.HandleFunc("POST /api/contact", requireDB(database, contactHandler.Create))
+	mux.HandleFunc("GET /api/admin/contact-messages", requireDB(database, middleware.RequireAdmin(contactHandler.AdminList)))
+	mux.HandleFunc("DELETE /api/admin/contact-messages/{id}", requireDB(database, middleware.RequireAdmin(contactHandler.AdminDelete)))
+
+	mux.HandleFunc("POST /api/auth/register", requireDB(database, authHandler.Register))
+	mux.HandleFunc("POST /api/auth/login", requireDB(database, authHandler.Login))
+	mux.HandleFunc("GET /api/auth/me", requireDB(database, middleware.RequireAuth(authHandler.Me)))
+	mux.HandleFunc("GET /api/admin/session", middleware.RequireAdmin(authHandler.Session))
+
+	// Static Assets & Clean Page Routing (for local/dev or combined deploy)
+	frontendDir := os.Getenv("FRONTEND_DIR")
+	if frontendDir == "" {
+		frontendDir = "frontend"
+		if _, err := os.Stat(frontendDir); os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join("..", "frontend")); err == nil {
+				frontendDir = filepath.Join("..", "frontend")
+			} else {
+				frontendDir = "."
+			}
+		}
 	}
 
 	fs := http.FileServer(http.Dir(frontendDir))
@@ -102,11 +154,26 @@ func main() {
 		case "/", "/index.html":
 			http.ServeFile(w, r, filepath.Join(frontendDir, "index.html"))
 			return
-		case "/sneakers":
-			http.Redirect(w, r, "/shop.html?type=sneaker", http.StatusFound)
+		case "/bracelets":
+			http.Redirect(w, r, "/shop.html?type=bracelets", http.StatusFound)
 			return
-		case "/jerseys":
-			http.Redirect(w, r, "/shop.html?type=jersey", http.StatusFound)
+		case "/necklaces":
+			http.Redirect(w, r, "/shop.html?type=necklaces", http.StatusFound)
+			return
+		case "/rings":
+			http.Redirect(w, r, "/shop.html?type=rings", http.StatusFound)
+			return
+		case "/bags":
+			http.Redirect(w, r, "/shop.html?type=bags", http.StatusFound)
+			return
+		case "/fashion-accessories":
+			http.Redirect(w, r, "/shop.html?type=fashion-accessories", http.StatusFound)
+			return
+		case "/art-decor":
+			http.Redirect(w, r, "/shop.html?type=art-decor", http.StatusFound)
+			return
+		case "/sneakers", "/jerseys":
+			http.Redirect(w, r, "/shop.html", http.StatusMovedPermanently)
 			return
 		case "/shop":
 			http.ServeFile(w, r, filepath.Join(frontendDir, "shop.html"))
@@ -118,7 +185,19 @@ func main() {
 			http.ServeFile(w, r, filepath.Join(frontendDir, "checkout.html"))
 			return
 		case "/about":
-			http.ServeFile(w, r, filepath.Join(frontendDir, "about.html"))
+			http.Redirect(w, r, "/reviews.html", http.StatusMovedPermanently)
+			return
+		case "/reviews":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "reviews.html"))
+			return
+		case "/login":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "login.html"))
+			return
+		case "/register":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "register.html"))
+			return
+		case "/account":
+			http.ServeFile(w, r, filepath.Join(frontendDir, "account.html"))
 			return
 		case "/contact":
 			http.ServeFile(w, r, filepath.Join(frontendDir, "contact.html"))
@@ -134,16 +213,7 @@ func main() {
 			return
 		}
 
-		// Also check root /assets if requested
-		if strings.HasPrefix(path, "/assets/") {
-			rootAssetPath := filepath.Join(".", path)
-			if _, err := os.Stat(rootAssetPath); err == nil {
-				http.ServeFile(w, r, rootAssetPath)
-				return
-			}
-		}
-
-		// Otherwise serve static files from /frontend
+		// Serve static files from /frontend
 		targetPath := filepath.Join(frontendDir, path)
 		if fi, err := os.Stat(targetPath); err == nil && !fi.IsDir() {
 			fs.ServeHTTP(w, r)
@@ -157,7 +227,7 @@ func main() {
 	handlerWithCORS := middleware.EnableCORS(mux)
 
 	addr := fmt.Sprintf(":%s", port)
-	log.Printf("Amazing Outfits server listening on http://localhost%s", addr)
+	log.Printf("Beads Haven server listening on http://localhost%s", addr)
 	if err := http.ListenAndServe(addr, handlerWithCORS); err != nil {
 		log.Fatalf("Server error: %v", err)
 	}
