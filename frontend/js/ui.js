@@ -300,7 +300,7 @@ export function renderProductCard(product) {
     ? `Options: ${product.sizes.join(' · ')}`
     : '';
 
-  const mainImage = (product.images && product.images[0]) || '/assets/images/placeholders/default.svg';
+  const mainImage = resolveAssetUrl((product.images && product.images[0]) || '/assets/images/placeholders/default.svg');
 
   const ratingHtml = (product.reviews && product.reviews > 0 && product.rating)
     ? `<span class="product-card-rating">

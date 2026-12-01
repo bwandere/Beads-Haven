@@ -105,7 +105,25 @@ func RequireAdmin(next http.HandlerFunc) http.HandlerFunc {
 
 func EnableCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		origin := r.Header.Get("Origin")
+		allowed := os.Getenv("CORS_ORIGINS")
+		allowOrigin := "*"
+		if allowed != "" && allowed != "*" {
+			allowOrigin = ""
+			for _, o := range strings.Split(allowed, ",") {
+				o = strings.TrimSpace(o)
+				if o != "" && strings.EqualFold(o, origin) {
+					allowOrigin = o
+					break
+				}
+			}
+		} else if origin != "" {
+			allowOrigin = origin
+		}
+		if allowOrigin != "" {
+			w.Header().Set("Access-Control-Allow-Origin", allowOrigin)
+			w.Header().Set("Vary", "Origin")
+		}
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 

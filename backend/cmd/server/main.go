@@ -130,10 +130,17 @@ func main() {
 	mux.HandleFunc("GET /api/auth/me", requireDB(database, middleware.RequireAuth(authHandler.Me)))
 	mux.HandleFunc("GET /api/admin/session", middleware.RequireAdmin(authHandler.Session))
 
-	// Static Assets & Clean Page Routing
-	frontendDir := "frontend"
-	if _, err := os.Stat(frontendDir); os.IsNotExist(err) {
-		frontendDir = "."
+	// Static Assets & Clean Page Routing (for local/dev or combined deploy)
+	frontendDir := os.Getenv("FRONTEND_DIR")
+	if frontendDir == "" {
+		frontendDir = "frontend"
+		if _, err := os.Stat(frontendDir); os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join("..", "frontend")); err == nil {
+				frontendDir = filepath.Join("..", "frontend")
+			} else {
+				frontendDir = "."
+			}
+		}
 	}
 
 	fs := http.FileServer(http.Dir(frontendDir))

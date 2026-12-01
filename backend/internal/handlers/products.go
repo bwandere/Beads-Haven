@@ -644,10 +644,8 @@ func (h *ProductHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	// Best-effort delete locally stored upload files
 	for _, u := range imageURLs {
-		if strings.HasPrefix(u, "/assets/uploads/") {
-			fn := filepath.Base(u)
-			dest := filepath.Join("frontend", "assets", "uploads", fn)
-			_ = os.Remove(dest)
+		if p := localUploadPath(u); p != "" {
+			_ = os.Remove(p)
 		}
 	}
 

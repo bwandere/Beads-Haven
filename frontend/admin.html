@@ -269,6 +269,7 @@
     </div>
   </div>
 
+    <script src="/config.js"></script>
   <script type="module">
     import { formatCurrency, showToast } from '/js/ui.js';
     import { 
@@ -284,7 +285,8 @@
       adminFetchReviews,
       adminModerateReview,
       adminFetchContactMessages,
-      adminDeleteContactMessage
+      adminDeleteContactMessage,
+      resolveAssetUrl
     } from '/js/api.js';
     import { COLLECTIONS, getCollection } from '/js/collections.js';
 
@@ -476,7 +478,7 @@
               <div style="font-size:.8rem;color:var(--muted-foreground);">${new Date(m.created_at).toLocaleString()}</div>
             </div>
             <p style="margin:.5rem 0;color:var(--muted-foreground);white-space:pre-wrap;">${escapeHtml(m.message)}</p>
-            ${m.image_url ? `<a href="${escapeHtml(m.image_url)}" target="_blank" rel="noopener"><img src="${escapeHtml(m.image_url)}" alt="Inspiration image" style="max-width:180px;max-height:180px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border);margin-bottom:.5rem;"></a>` : ''}
+            ${m.image_url ? `<a href="${escapeHtml(resolveAssetUrl(m.image_url))}" target="_blank" rel="noopener"><img src="${escapeHtml(resolveAssetUrl(m.image_url))}" alt="Inspiration image" style="max-width:180px;max-height:180px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border);margin-bottom:.5rem;"></a>` : ''}
             <div><button class="btn btn-outline btn-sm" data-msg-delete="${m.id}" style="color:var(--destructive);">Delete</button></div>
           </div>`).join('');
         messagesList.querySelectorAll('[data-msg-delete]').forEach(btn => {
@@ -503,7 +505,7 @@
               <div style="font-size:.8rem;color:var(--muted-foreground);">${r.is_approved ? 'Approved' : 'Pending/Rejected'}</div>
             </div>
             <p style="margin:.5rem 0;color:var(--muted-foreground);">${escapeHtml(r.comment)}</p>
-            ${r.image_url ? `<a href="${escapeHtml(r.image_url)}" target="_blank" rel="noopener"><img src="${escapeHtml(r.image_url)}" alt="Review image" style="max-width:160px;max-height:160px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border);margin-bottom:.5rem;"></a>` : ''}
+            ${r.image_url ? `<a href="${escapeHtml(resolveAssetUrl(r.image_url))}" target="_blank" rel="noopener"><img src="${escapeHtml(resolveAssetUrl(r.image_url))}" alt="Review image" style="max-width:160px;max-height:160px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border);margin-bottom:.5rem;"></a>` : ''}
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
               <button class="btn btn-outline btn-sm" data-review-action="approve" data-id="${r.id}">Approve</button>
               <button class="btn btn-outline btn-sm" data-review-action="reject" data-id="${r.id}">Reject</button>
@@ -538,7 +540,7 @@
 
         products.forEach(p => {
           const tr = document.createElement('tr');
-          const imgUrl = (p.images && p.images[0]) || (p.image_items && p.image_items[0] && p.image_items[0].url) || '/assets/images/placeholders/default.svg';
+          const imgUrl = resolveAssetUrl((p.images && p.images[0]) || (p.image_items && p.image_items[0] && p.image_items[0].url) || '/assets/images/placeholders/default.svg');
           const sizes = p.sizes && p.sizes.length ? p.sizes.join(', ') : 'One size';
 
           tr.innerHTML = `
@@ -610,7 +612,7 @@
 
         card.innerHTML = `
           ${badgeHtml}
-          <img src="${escapeHtml(img.url)}" alt="Piece image">
+          <img src="${escapeHtml(resolveAssetUrl(img.url))}" alt="Piece image">
           <div class="image-card-actions">
             ${primaryBtnHtml}
             <button type="button" class="btn btn-outline btn-sm remove-img-btn" style="color: var(--destructive); font-size: 0.7rem; padding: 0.2rem 0.4rem; border-color: rgba(220, 38, 38, 0.3);">Remove</button>

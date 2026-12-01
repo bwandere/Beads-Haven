@@ -185,9 +185,10 @@
     </div>
   </footer>
 
+    <script src="/config.js"></script>
   <script type="module">
     import { initHeader, renderProductCard, formatCurrency, showToast, requireCustomerAuth } from '/js/ui.js';
-    import { fetchProductById, fetchProducts } from '/js/api.js';
+    import { fetchProductById, fetchProducts, resolveAssetUrl } from '/js/api.js';
     import { addToCart } from '/js/cart.js';
     import { getCollection, isSingleOptionProduct } from '/js/collections.js';
 

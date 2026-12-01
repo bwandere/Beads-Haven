@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+**/.DS_Store
+**/node_modules
+**/npm-debug.log
+frontend/assets/uploads/*
+!frontend/assets/uploads/.gitkeep
+docs/screenshots
+scratch
+bin
+*.md
+!README.md

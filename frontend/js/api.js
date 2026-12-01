@@ -4,7 +4,22 @@
  * Admin methods connect strictly to Go backend API (never fallback).
  */
 
-const API_BASE = '/api';
+const API_BASE = (window.__BEADS_HAVEN_API_BASE__ || window.localStorage.getItem('beads_haven_api_base') || '/api').replace(/\/$/, '');
+const assetBase = API_BASE.endsWith('/api') ? API_BASE.slice(0, -4) : '';
+
+function normalizeProduct(p) {
+  if (!p) return p;
+  if (Array.isArray(p.images)) p.images = p.images.map(resolveAssetUrl);
+  if (Array.isArray(p.image_items)) p.image_items = p.image_items.map(i => ({...i, url: resolveAssetUrl(i.url)}));
+  return p;
+}
+function normalizeProducts(data) { return Array.isArray(data) ? data.map(normalizeProduct) : data; }
+export function resolveAssetUrl(url) {
+  if (!url) return url;
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  if (assetBase && url.startsWith('/assets/')) return assetBase + url;
+  return url;
+}
 const ADMIN_TOKEN_KEY = 'beads_haven_admin_token';
 const CUSTOMER_TOKEN_KEY = 'beads_haven_customer_token';
 
@@ -33,7 +48,7 @@ export async function fetchProducts(filters = {}) {
 
     const res = await fetch(`${API_BASE}/products?${params.toString()}`);
     if (res.ok) {
-      return await res.json();
+      return normalizeProducts(await res.json());
     }
     throw new Error(`API error: ${res.status}`);
   } catch (err) {
@@ -80,12 +95,12 @@ export async function fetchProductById(id) {
   try {
     const res = await fetch(`${API_BASE}/products/${id}`);
     if (res.ok) {
-      return await res.json();
+      return normalizeProduct(await res.json());
     }
     throw new Error(`API error: ${res.status}`);
   } catch (err) {
     const mockRes = await fetch('/products.json');
-    const products = await mockRes.json();
+    const products = normalizeProducts(await mockRes.json());
     return products.find(p => p.id === id) || null;
   }
 }
@@ -267,7 +282,7 @@ export async function adminFetchProducts(token) {
     handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || `Failed to fetch products: ${res.status}`);
   }
-  return await res.json();
+  return normalizeProducts(await res.json());
 }
 
 export async function createAdminProduct(productData, token) {
@@ -284,7 +299,7 @@ export async function createAdminProduct(productData, token) {
     handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to create product');
   }
-  return await res.json();
+  return normalizeProduct(await res.json());
 }
 
 export async function updateAdminProduct(productId, productData, token) {
@@ -301,7 +316,7 @@ export async function updateAdminProduct(productId, productData, token) {
     handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to update product');
   }
-  return await res.json();
+  return normalizeProduct(await res.json());
 }
 
 export async function deleteProduct(productId, token) {
@@ -317,10 +332,8 @@ export async function deleteProduct(productId, token) {
     handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to delete product');
   }
-  return await res.json();
-}
-
-export async function uploadProductImage(productId, files, token) {
+  return (await res.json()).map ? (await (async()=>{const r=await res.clone?.(); return null})(), null) : await res.json();
+}(productId, files, token) {
   if (!files) return [];
   const fileArray = files instanceof File ? [files] : Array.from(files);
   if (fileArray.length === 0) return [];
@@ -376,5 +389,6 @@ export async function reorderProductImages(productId, orderArray, token) {
     handleAuthFailure(res.status, 'admin');
     throw new Error(errData.error || 'Failed to reorder images');
   }
-  return await res.json();
+  const data = await res.json();
+  return Array.isArray(data) ? data.map(i => ({...i, url: resolveAssetUrl(i.url)})) : data;
 }

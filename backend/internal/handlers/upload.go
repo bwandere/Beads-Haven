@@ -26,6 +26,31 @@ type UploadHandler struct {
 	DB *sql.DB
 }
 
+
+func uploadDir() string {
+	if dir := os.Getenv("UPLOAD_DIR"); dir != "" {
+		return dir
+	}
+	if _, err := os.Stat(filepath.Join("frontend", "assets", "uploads")); err == nil {
+		return filepath.Join("frontend", "assets", "uploads")
+	}
+	if _, err := os.Stat(filepath.Join("..", "frontend", "assets", "uploads")); err == nil {
+		return filepath.Join("..", "frontend", "assets", "uploads")
+	}
+	return filepath.Join("frontend", "assets", "uploads")
+}
+
+func localUploadPath(imageURL string) string {
+	prefix := "/assets/uploads/"
+	if !strings.HasPrefix(imageURL, prefix) {
+		return ""
+	}
+	rel := strings.TrimPrefix(imageURL, prefix)
+	// prevent path traversal
+	clean := filepath.Clean("/" + rel)
+	clean = strings.TrimPrefix(clean, "/")
+	return filepath.Join(uploadDir(), filepath.FromSlash(clean))
+}
 type CloudinaryResponse struct {
 	SecureURL string `json:"secure_url"`
 	PublicID  string `json:"public_id"`
@@ -137,7 +162,7 @@ func (h *UploadHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			imageURL = cloudURL
 		} else {
 			filename := fmt.Sprintf("%s-%d-%d%s", productID, time.Now().UnixNano(), i, ext)
-			destPath := filepath.Join("frontend", "assets", "uploads", filename)
+			destPath := filepath.Join(uploadDir(), filename)
 			if err := os.MkdirAll(filepath.Dir(destPath), 0755); err != nil {
 				f.Close()
 				httpjson.WriteError(w, http.StatusInternalServerError, "Failed to create uploads directory")
@@ -220,10 +245,8 @@ func (h *UploadHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Delete local file if applicable
-	if strings.HasPrefix(imageURL, "/assets/uploads/") {
-		fn := filepath.Base(imageURL)
-		dest := filepath.Join("frontend", "assets", "uploads", fn)
-		_ = os.Remove(dest)
+	if p := localUploadPath(imageURL); p != "" {
+		_ = os.Remove(p)
 	}
 
 	if cloudName, apiKey, apiSecret, ok := cloudinaryCredentials(); ok {

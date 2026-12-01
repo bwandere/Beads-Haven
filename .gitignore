@@ -5,3 +5,8 @@ node_modules/
 scratch/scratch/screenshots/
 frontend/assets/uploads/*
 !frontend/assets/uploads/.gitkeep
+
+# local/dev
+scratch/
+backend/bin/
+backend/.env

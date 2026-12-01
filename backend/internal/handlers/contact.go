@@ -42,11 +42,11 @@ func saveUploadedAsset(file multipart.File, fh *multipart.FileHeader, folder, pr
 		return uploadToCloudinaryFolder(file, fh.Filename, folder, cloudName, apiKey, apiSecret)
 	}
 
-	if err := os.MkdirAll(filepath.Join("frontend", "assets", "uploads", folder), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(uploadDir(), folder), 0755); err != nil {
 		return "", err
 	}
 	name := fmt.Sprintf("%s-%d%s", prefix, time.Now().UnixNano(), ext)
-	dest := filepath.Join("frontend", "assets", "uploads", folder, name)
+	dest := filepath.Join(uploadDir(), folder, name)
 	out, err := os.Create(dest)
 	if err != nil {
 		return "", err
@@ -104,9 +104,8 @@ func uploadToCloudinaryFolder(file multipart.File, filename, folder, cloudName, 
 }
 
 func destroyUploadedAsset(imageURL string) {
-	if strings.HasPrefix(imageURL, "/assets/uploads/") {
-		fn := filepath.Join("frontend", filepath.FromSlash(strings.TrimPrefix(imageURL, "/")))
-		_ = os.Remove(fn)
+	if p := localUploadPath(imageURL); p != "" {
+		_ = os.Remove(p)
 		return
 	}
 	if cloudName, apiKey, apiSecret, ok := cloudinaryCredentials(); ok {
